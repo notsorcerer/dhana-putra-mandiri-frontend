@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 
@@ -9,16 +9,15 @@ import { useAuth } from "@/lib/auth";
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { session, status, refresh } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      const returnTo = `${pathname}${window.location.search}`;
+      const returnTo = `${window.location.pathname}${window.location.search}`;
       router.replace(returnTo === "/" ? "/login" : `/login?returnTo=${encodeURIComponent(returnTo)}`);
     } else if (status === "no_role") {
       router.replace("/login?error=no_role");
     }
-  }, [status, router, pathname]);
+  }, [status, router]);
 
   if (status === "error") {
     return (
