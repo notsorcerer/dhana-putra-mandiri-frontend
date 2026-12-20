@@ -484,6 +484,7 @@ export interface SalesTrendPoint {
 export interface SalesTrendsReport {
   year: number;
   trends: SalesTrendPoint[];
+  sales_mix: { brand: string; package_size: string; revenue: number }[];
 }
 
 export interface PieSlice {
@@ -656,4 +657,27 @@ export interface HealthStatus {
   timestamp: string;
   database: string;
   modules: Record<string, string>;
+}
+
+// ---------------------------------------------------------------------------
+// Ringkasan laporan (asisten AI / SLM)
+// ---------------------------------------------------------------------------
+
+export type ReportSummaryKind = "sales-trends" | "product-sales" | "annual" | "balance-sheet" | "pie-charts";
+
+export interface ReportSummaryFact {
+  category: "ringkasan" | "tren" | "pencapaian" | "masalah" | "tindak_lanjut";
+  text: string;
+}
+
+export interface ReportSummary {
+  report: ReportSummaryKind;
+  title: string;
+  period: string;
+  status: "ok" | "insufficient";
+  summary: string;
+  message: string;
+  facts: ReportSummaryFact[];
+  model: string | null;
+  generated_at: string;
 }
