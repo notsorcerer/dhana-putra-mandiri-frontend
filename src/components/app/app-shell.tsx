@@ -7,6 +7,13 @@ import { SvgIcon } from "@/components/app/svg-sprites";
 import { cn } from "@/lib/utils";
 import { useAuth, type Role } from "@/lib/auth";
 import { MENU, menuForRole, type MenuItem } from "@/lib/menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 function isItemActive(item: MenuItem, pathname: string): boolean {
   if (item.isActive) return item.isActive(pathname);
@@ -85,7 +92,20 @@ const TODAY = new Intl.DateTimeFormat("id-ID", {
   year: "numeric",
 }).format(new Date());
 
-/** Kerangka aplikasi: aside#sidebar, button.scrim, dan div.shell (paritas dengan templates/base.html). */
+function ChevronDown() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
+/**
+ * Kerangka aplikasi gaya baru (Figma: Top Nav).
+ * Desktop: menu atas berupa pill "Ringkasan" + dropdown per grup menu.
+ * Layar sempit: tombol menu membuka laci (aside#sidebar) berisi menu yang sama.
+ * Isi menu tetap berasal dari menuForRole() sehingga hak akses per peran tidak berubah.
+ */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { session, logout } = useAuth();
@@ -107,13 +127,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sections = session ? menuForRole(session.role) : [];
   const profile = session ? PROFILE_META[session.role] : null;
 
+  // Menu atas: "Ringkasan" berdiri sendiri, sisanya dikelompokkan per seksi.
+  const home = sections.flatMap((s) => s.items).find((item) => item.href === "/");
+  const groups = sections
+    .map((section) => ({
+      title: section.title,
+      items: section.items.filter((item) => item.href !== "/"),
+    }))
+    .filter((section) => section.items.length > 0);
+
   return (
     <div className={cn("min-h-screen", open && "menu")}>
       <a className="skip" href="#content">
         Langsung ke isi
       </a>
 
-      <aside id="sidebar" className="rail">
+      <aside id="sidebar" className="rail" aria-label="Navigasi utama (laci)">
         <Link href="/" className="brand rail-brand" onClick={() => setOpen(false)}>
           <Brand />
         </Link>
@@ -186,10 +215,50 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <SvgIcon name="menu" />
           </button>
 
-          <span className="location">
-            <SvgIcon name="warehouse" />
-            Gudang utama <em>/</em> <strong>{pageTitle(pathname)}</strong>
-          </span>
+          <Link href="/" className="brand" aria-label="Dhana Putra Mandiri, ke Ringkasan">
+            <Brand />
+          </Link>
+
+          <nav className="topnav-menu" aria-label="Navigasi utama">
+            {home ? (
+              <Link
+                href={home.href}
+                className="navpill"
+                data-active={isItemActive(home, pathname)}
+                aria-current={isItemActive(home, pathname) ? "page" : undefined}
+              >
+                {home.label}
+              </Link>
+            ) : null}
+            {groups.map((group) => {
+              const groupActive = group.items.some((item) => isItemActive(item, pathname));
+              return (
+                <DropdownMenu key={group.title} modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className="navpill" data-active={groupActive}>
+                      {group.title}
+                      <ChevronDown />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" sideOffset={8} className="navmenu" style={{ width: "auto" }}>
+                    <DropdownMenuLabel className="navmenu-label">{group.title}</DropdownMenuLabel>
+                    {group.items.map((item) => {
+                      const active = isItemActive(item, pathname);
+                      return (
+                        <DropdownMenuItem key={item.href} asChild className="navmenu-item" data-active={active}>
+                          <Link href={item.href} aria-current={active ? "page" : undefined}>
+                            <SvgIcon name={item.icon} />
+                            <span>{item.label}</span>
+                            {item.badge ? <b className="navcount">{item.badge}</b> : null}
+                          </Link>
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              );
+            })}
+          </nav>
 
           <div className="header-end">
             <span className="system">
@@ -200,10 +269,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <SvgIcon name="calendar" />
               {TODAY}
             </span>
+            {session && profile ? (
+              <div className="profile">
+                <span className="avatar" aria-hidden="true">
+                  {profile.initial}
+                </span>
+                <div>
+                  <b>{profile.name}</b>
+                  <small>{profile.roleLabel}</small>
+                </div>
+                <button
+                  type="button"
+                  className="icon"
+                  title="Keluar"
+                  aria-label="Keluar"
+                  onClick={handleLogout}
+                >
+                  <SvgIcon name="exit" />
+                </button>
+              </div>
+            ) : null}
           </div>
         </header>
 
         <main id="content" className="app-main">
+          <span className="location">
+            <SvgIcon name="warehouse" />
+            Gudang utama <em>/</em> <strong>{pageTitle(pathname)}</strong>
+          </span>
           {children}
         </main>
       </div>

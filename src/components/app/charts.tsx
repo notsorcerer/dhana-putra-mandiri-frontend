@@ -6,16 +6,16 @@ import { Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recha
 import { pct, rupiah } from "@/lib/format";
 import type { PieSlice, SalesTrendPoint, SalesTrendsReport } from "@/types/api";
 
-/** Palet grafik prototipe lama (biru penjualan, teal HPP). */
+/** Palet grafik gaya baru (Figma: New_00, aksen biru, navy, emas). */
 const PIE_COLORS = [
-  "#2255dc",
-  "#008376",
-  "#a64720",
-  "#087568",
-  "#56667c",
-  "#8da9f1",
-  "#73dfc2",
-  "#c6cfdd",
+  "#1d4bc8",
+  "#6696d2",
+  "#bf9d65",
+  "#1d293c",
+  "#1f9d4c",
+  "#bd5539",
+  "#8a8a93",
+  "#d6d6db",
 ];
 
 const compactFmt = new Intl.NumberFormat("id-ID", {
@@ -93,9 +93,9 @@ interface ChartPoint {
 }
 
 /**
- * Panel tren penjualan: SVG kustom paritas 100% dengan static/chart.js
- * pada prototipe lama (garis putus-putus, area #sales-fill hanya pada penjualan,
- * titik lingkaran putih r=3, pemilih mode #chart-mode, dan output.chart-tip).
+ * Panel tren penjualan gaya baru (Figma: Ringkasan): batang bergaris untuk penjualan
+ * bersih, batang aktif/terakhir solid, dan penanda HPP di tiap batang. Pemilih mode
+ * #chart-mode, navigasi panah kiri/kanan, dan output.chart-tip tetap seperti sebelumnya.
  */
 export function SalesTrendChart({ trends }: { trends: SalesTrendPoint[] }) {
   const [mode, setMode] = useState<"month" | "quarter">("month");
@@ -138,47 +138,19 @@ export function SalesTrendChart({ trends }: { trends: SalesTrendPoint[] }) {
     return grouped;
   }, [trends, mode]);
 
+  const H = 250;
   const left = 46;
-  const right = width - 15;
-  const top = 12;
-  const base = 126;
+  const right = width - 12;
+  const top = 16;
+  const base = 214;
 
-  const range = data.flatMap((d) => [d.sales, d.cost]);
-  const min = Math.min(0, ...range);
-  const max = Math.max(1, ...range);
-
-  const x = (i: number) =>
-    data.length <= 1
-      ? (left + right) / 2
-      : left + ((right - left) * i) / (data.length - 1);
-  const y = (v: number) => base - ((base - top) * (v - min)) / (max - min);
-
-  const salesLine = data
-    .map((d, i) => `${i ? "L" : "M"}${x(i)} ${y(d.sales)}`)
-    .join(" ");
-  const salesArea =
-    data.length > 0
-      ? `${salesLine} L${x(data.length - 1)} ${y(0)} L${x(0)} ${y(0)}Z`
-      : "";
-  const costLine = data
-    .map((d, i) => `${i ? "L" : "M"}${x(i)} ${y(d.cost)}`)
-    .join(" ");
-
-  const slots = Math.max(2, Math.min(7, Math.floor((right - left) / 48)));
-  const tickIndices =
-    data.length > 0
-      ? Array.from(
-          new Set(
-            Array.from({ length: Math.min(slots, data.length) }, (_, k) =>
-              data.length === 1
-                ? 0
-                : Math.round((k * (data.length - 1)) / (Math.min(slots, data.length) - 1)),
-            ),
-          ),
-        )
-      : [];
-
-  const step = (right - left) / Math.max(1, data.length - 1);
+  const max = Math.max(1, ...data.flatMap((d) => [d.sales, d.cost]));
+  const y = (v: number) => base - ((base - top) * Math.max(0, v)) / max;
+  const slot = (right - left) / Math.max(1, data.length);
+  const barW = Math.max(6, Math.min(64, slot * 0.68));
+  const cx = (i: number) => left + slot * (i + 0.5);
+  const highlight = activeIdx ?? data.length - 1;
+  const tickEvery = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor((right - left) / 44))));
   const activeDatum = activeIdx !== null ? data[activeIdx] : null;
 
   return (
@@ -238,114 +210,74 @@ export function SalesTrendChart({ trends }: { trends: SalesTrendPoint[] }) {
       >
         {data.length > 0 ? (
           <svg
-            viewBox={`0 0 ${width} 156`}
+            viewBox={`0 0 ${width} ${H}`}
             preserveAspectRatio="none"
             onPointerLeave={() => setActiveIdx(null)}
           >
+            <defs>
+              <pattern id="sales-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="7" height="7" fill="var(--chart-sales-soft)" />
+                <line x1="0" y1="0" x2="0" y2="7" stroke="white" strokeOpacity={0.45} strokeWidth={2.2} />
+              </pattern>
+            </defs>
+
             {[0, 1, 2, 3].map((i) => {
-              const value = min + ((max - min) * i) / 3;
+              const value = (max * i) / 3;
               const yPos = y(value);
               return (
                 <g key={i}>
-                  <line
-                    x1={left}
-                    x2={right}
-                    y1={yPos}
-                    y2={yPos}
-                    stroke="var(--line)"
-                    strokeDasharray="3 4"
-                  />
-                  <text
-                    x={left - 7}
-                    y={yPos + 3}
-                    textAnchor="end"
-                    fontSize={10}
-                    fill="var(--muted-legacy)"
-                  >
+                  <line x1={left} x2={right} y1={yPos} y2={yPos} stroke="var(--line)" />
+                  <text x={left - 8} y={yPos + 3} textAnchor="end" fontSize={10} fill="var(--quiet)">
                     {compactFmt.format(value)}
                   </text>
                 </g>
               );
             })}
 
-            <defs>
-              <linearGradient id="sales-fill" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="var(--chart-sales)" stopOpacity={0.27} />
-                <stop offset="100%" stopColor="var(--chart-sales)" stopOpacity={0.015} />
-              </linearGradient>
-            </defs>
-
-            <path d={salesArea} fill="url(#sales-fill)" />
-            <path d={salesLine} fill="none" stroke="var(--chart-sales)" strokeWidth={2.5} />
-            {data.length <= 32 &&
-              data.map((d, i) => (
-                <circle
-                  key={`s-${i}`}
-                  cx={x(i)}
-                  cy={y(d.sales)}
-                  r={3}
-                  fill="white"
-                  stroke="var(--chart-sales)"
-                  strokeWidth={1.7}
-                />
-              ))}
-
-            <path d={costLine} fill="none" stroke="var(--chart-cost)" strokeWidth={2.5} />
-            {data.length <= 32 &&
-              data.map((d, i) => (
-                <circle
-                  key={`c-${i}`}
-                  cx={x(i)}
-                  cy={y(d.cost)}
-                  r={3}
-                  fill="white"
-                  stroke="var(--chart-cost)"
-                  strokeWidth={1.7}
-                />
-              ))}
-
-            {tickIndices.map((idx) => (
-              <text
-                key={`t-${idx}`}
-                x={x(idx)}
-                y={148}
-                fontSize={10}
-                fill="var(--muted-legacy)"
-                textAnchor="middle"
-              >
-                {data[idx].label}
-              </text>
-            ))}
-
-            {activeIdx !== null && (
-              <line
-                x1={x(activeIdx)}
-                x2={x(activeIdx)}
-                y1={top}
-                y2={base}
-                stroke="var(--quiet)"
-                strokeDasharray="3 3"
-              />
-            )}
-
-            {data.map((_, i) => {
-              const hitX = Math.max(left, x(i) - step / 2);
-              const hitW =
-                data.length === 1
-                  ? right - left
-                  : Math.min(right, x(i) + step / 2) - hitX;
+            {data.map((d, i) => {
+              const h = base - y(d.sales);
+              const solid = i === highlight;
               return (
-                <rect
-                  key={`hit-${i}`}
-                  x={hitX}
-                  y={top}
-                  width={Math.max(8, hitW)}
-                  height={base - top}
-                  fill="transparent"
-                  onPointerEnter={() => setActiveIdx(i)}
-                />
+                <g key={`b-${i}`}>
+                  <rect
+                    x={cx(i) - barW / 2}
+                    y={y(d.sales)}
+                    width={barW}
+                    height={Math.max(0, h)}
+                    rx={4}
+                    fill={solid ? "var(--chart-sales)" : "url(#sales-hatch)"}
+                  />
+                  <rect
+                    x={cx(i) - barW / 2 + 5}
+                    y={y(d.cost) - 2}
+                    width={Math.max(2, barW - 10)}
+                    height={4}
+                    rx={2}
+                    fill="var(--chart-cost)"
+                  />
+                </g>
               );
             })}
+
+            {data.map((d, i) =>
+              i % tickEvery === 0 || i === data.length - 1 ? (
+                <text key={`t-${i}`} x={cx(i)} y={H - 14} fontSize={11} fill="var(--quiet)" textAnchor="middle">
+                  {d.label}
+                </text>
+              ) : null,
+            )}
+
+            {data.map((_, i) => (
+              <rect
+                key={`hit-${i}`}
+                x={left + slot * i}
+                y={top}
+                width={Math.max(8, slot)}
+                height={base - top}
+                fill="transparent"
+                onPointerEnter={() => setActiveIdx(i)}
+              />
+            ))}
           </svg>
         ) : null}
 
@@ -402,7 +334,7 @@ export function DistributionPieChart({ title, description, data }: PieChartCardP
                   label,
                 ];
               }}
-              contentStyle={{ borderRadius: 6, fontSize: 12, borderColor: "#dbe1e9" }}
+              contentStyle={{ borderRadius: 12, fontSize: 12, borderColor: "#e7e7ea" }}
             />
             <Legend wrapperStyle={{ fontSize: 12 }} />
           </PieChart>

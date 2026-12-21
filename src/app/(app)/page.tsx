@@ -203,6 +203,82 @@ export default function DashboardPage() {
         }));
 
   const showChart = showFinancial && trends.data !== null && trends.data.trends.length > 0;
+  const [heroMetric, ...restMetrics] = metrics;
+
+  const alertPanel = (
+    <section className="insight" aria-labelledby="perlu-tindak">
+      <span className="insight-chip">
+        <SvgIcon name="alert" />
+        <span id="perlu-tindak">Perlu ditindaklanjuti</span>
+      </span>
+      <p>Posisi per {TODAY_LONG}</p>
+      {alerts.map((alert) => (
+        <Link key={alert.label} className="actionrow" href={alert.href}>
+          <span className="actionicon">
+            <SvgIcon name={alert.icon} />
+          </span>
+          <span>
+            <b>{alert.label}</b>
+            <small>{alert.caption}</small>
+          </span>
+          <strong>{alert.value}</strong>
+          <span className="chev">›</span>
+        </Link>
+      ))}
+    </section>
+  );
+
+  const recentPanel = (
+    <section className="panel recent">
+      <div className="panelhead">
+        <div>
+          <h2>Transaksi terbaru</h2>
+          <p>Dokumen pada periode pilihan</p>
+        </div>
+        <Link className="outline" href={role === "gudang" ? "/deliveries" : "/sales-invoices"}>
+          Semua dokumen <span>→</span>
+        </Link>
+      </div>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Nomor dokumen</th>
+              <th>Tanggal</th>
+              <th>Jenis transaksi</th>
+              <th>Mitra</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentDocs.length === 0 ? (
+              <tr>
+                <td colSpan={5}>
+                  Belum ada dokumen pada periode ini. Pilih periode lain untuk melihat transaksi.
+                </td>
+              </tr>
+            ) : (
+              recentDocs.map((doc) => (
+                <tr key={doc.id}>
+                  <td>
+                    <Link className="doc-number" href={doc.href}>
+                      {doc.number}
+                    </Link>
+                  </td>
+                  <td>{dateId(doc.date)}</td>
+                  <td>{doc.kind}</td>
+                  <td>{doc.party}</td>
+                  <td>
+                    <StatusBadge status={doc.status} />
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 
   return (
     <>
@@ -221,150 +297,98 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <div className="metric-grid">
-        {metrics.map((metric, idx) => (
-          <Link key={metric.label} className={`metric metric-${idx + 1}`} href={metric.href}>
-            <div>
-              <span className="metric-icon">
-                <SvgIcon name={metric.icon} />
-              </span>
-              <span>{metric.label}</span>
-              <span className="metric-open">↗</span>
-            </div>
-            <strong>{metric.value}</strong>
-            <small>{metric.scope}</small>
-          </Link>
-        ))}
-      </div>
+      {showFinancial ? (
+        <div className="workgrid">
+          {showChart ? <SalesTrendChart trends={trends.data!.trends} /> : null}
 
-      <div className="workgrid">
-        {showChart ? <SalesTrendChart trends={trends.data!.trends} /> : null}
-
-        <section className="panel actionpanel">
-          <div className="panelhead">
-            <div>
-              <h2>Perlu ditindaklanjuti</h2>
-              <p>Posisi per {TODAY_LONG}</p>
-            </div>
-          </div>
-          {alerts.map((alert) => (
-            <Link key={alert.label} className="actionrow" href={alert.href}>
-              <span className={`actionicon ai-${alert.icon}`}>
-                <SvgIcon name={alert.icon} />
-              </span>
-              <span>
-                <b>{alert.label}</b>
-                <small>{alert.caption}</small>
-              </span>
-              <strong>{alert.value}</strong>
-              <span className="chev">›</span>
+          <section className="panel kpi-hero" aria-label="Ringkasan angka">
+            {heroMetric ? (
+              <Link href={heroMetric.href}>
+                <span>
+                  {heroMetric.label}
+                  <span className="metric-open" aria-hidden="true">↗</span>
+                </span>
+                <small>{heroMetric.scope}</small>
+                <strong>{heroMetric.value}</strong>
+              </Link>
+            ) : null}
+            {restMetrics.map((metric) => (
+              <Link key={metric.label} className="kpi-row" href={metric.href}>
+                <span>{metric.label}</span>
+                <strong>{metric.value}</strong>
+                <small>{metric.scope}</small>
+              </Link>
+            ))}
+          </section>
+        </div>
+      ) : (
+        <div className="metric-grid">
+          {metrics.map((metric, idx) => (
+            <Link key={metric.label} className={`metric metric-${idx + 1}`} href={metric.href}>
+              <div>
+                <span className="metric-icon">
+                  <SvgIcon name={metric.icon} />
+                </span>
+                <span>{metric.label}</span>
+                <span className="metric-open">↗</span>
+              </div>
+              <strong>{metric.value}</strong>
+              <small>{metric.scope}</small>
             </Link>
           ))}
-        </section>
-      </div>
+        </div>
+      )}
 
-      <section className="panel recent">
-        <div className="panelhead">
-          <div>
-            <h2>Transaksi terbaru</h2>
-            <p>Dokumen pada periode pilihan</p>
-          </div>
-          <Link
-            className="outline"
-            href={role === "gudang" ? "/deliveries" : "/sales-invoices"}
-          >
-            Semua dokumen <span>→</span>
-          </Link>
-        </div>
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Nomor dokumen</th>
-                <th>Tanggal</th>
-                <th>Jenis transaksi</th>
-                <th>Mitra</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentDocs.length === 0 ? (
-                <tr>
-                  <td colSpan={5}>
-                    Belum ada dokumen pada periode ini. Pilih periode lain untuk melihat transaksi.
-                  </td>
-                </tr>
-              ) : (
-                recentDocs.map((doc) => (
-                  <tr key={doc.id}>
-                    <td>
-                      <Link className="doc-number" href={doc.href}>
-                        {doc.number}
-                      </Link>
-                    </td>
-                    <td>{dateId(doc.date)}</td>
-                    <td>{doc.kind}</td>
-                    <td>{doc.party}</td>
-                    <td>
-                      <StatusBadge status={doc.status} />
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <div className="workgrid">
+        {recentPanel}
+        {alertPanel}
+      </div>
 
       {priorities.length > 0 ? (
         <section className="panel">
           <div className="panelhead">
             <div>
               <h2>Prioritas pemeriksaan stok</h2>
-              <p>Kelas ABC dan estimasi cakupan per produk</p>
+              <p>Kelas ABC dan estimasi cakupan per produk · batas aman 28 hari</p>
             </div>
             <Link className="outline" href="/products/abc-analysis">
               Lihat analisis →
             </Link>
           </div>
-          <div className="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Produk</th>
-                  <th>Prioritas</th>
-                  <th>Stok</th>
-                  <th>Cakupan</th>
-                  <th>Risiko</th>
-                </tr>
-              </thead>
-              <tbody>
-                {priorities.map((r) => (
-                  <tr key={r.id}>
-                    <td>
-                      <Link href={`/stock-movements?product=${r.id}`}>
-                        {r.brand} {r.package_size}
-                      </Link>
-                    </td>
-                    <td>
-                      <GradeBadge grade={r.abc_class} />
-                    </td>
-                    <td>
-                      {qty(r.current_stock)} {r.uom}
-                    </td>
-                    <td>
-                      {r.estimated_stock_days != null
-                        ? `${Number(r.estimated_stock_days).toLocaleString("id-ID", {
-                            minimumFractionDigits: 1,
-                            maximumFractionDigits: 1,
-                          })} hari`
-                        : "—"}
-                    </td>
-                    <td>{isRowRisk(r) ? "Berisiko" : "Aman"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="stock-cards">
+            {priorities.map((r) => {
+              const risk = isRowRisk(r);
+              const days = r.estimated_stock_days != null ? Number(r.estimated_stock_days) : null;
+              const limit = r.lead_time_days ?? 28;
+              const fill = days != null ? Math.max(4, Math.min(100, (days / limit) * 100)) : 0;
+              return (
+                <Link key={r.id} className="stock-card" href={`/stock-movements?product=${r.id}`}>
+                  <header>
+                    <span>
+                      {r.brand} {r.package_size}
+                    </span>
+                    <GradeBadge grade={r.abc_class} />
+                  </header>
+                  <strong>
+                    {days != null
+                      ? `${days.toLocaleString("id-ID", {
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                        })} hari`
+                      : "—"}
+                  </strong>
+                  <small>
+                    Cakupan · stok {qty(r.current_stock)} {r.uom}
+                  </small>
+                  <span className="coverage" data-safe={!risk} aria-hidden="true">
+                    <i style={{ width: `${fill}%` }} />
+                  </span>
+                  <span className="risk" data-safe={!risk}>
+                    {risk ? "Berisiko" : "Aman"}
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         </section>
       ) : null}

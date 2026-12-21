@@ -8,7 +8,7 @@ import { Slot } from "radix-ui"
  * padding 3/8, latar abu netral.
  */
 const badgeVariants = cva(
-  "group/badge inline-flex w-fit shrink-0 items-center justify-center gap-1 rounded-[4px] border border-transparent px-2 py-[3px] text-[11px] font-[650] whitespace-nowrap transition-colors focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#4379ed] [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex w-fit shrink-0 items-center justify-center gap-1 rounded-full border border-transparent px-2 py-[3px] text-[11px] font-[650] whitespace-nowrap transition-colors focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       variant: {
