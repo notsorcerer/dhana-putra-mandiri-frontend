@@ -48,8 +48,7 @@ function LoginContent() {
             <Image src={logoMark} alt="" width={30} height={30} priority />
           </span>
           <span className="brandwords">
-            <b>Dhana Putra</b>
-            <span>Mandiri</span>
+            <b>CV. DHANA PUTRA MANDIRI</b>
           </span>
         </div>
         <span className="system">
