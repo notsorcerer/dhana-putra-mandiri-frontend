@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ROLES, useAuth } from "@/lib/auth";
+import Image from "next/image";
+import logoMark from "@/assets/brand/logo-mark.png";
 
 const ERROR_MESSAGES: Record<string, string> = {
   no_role: "Akun Anda berhasil masuk, tetapi belum memiliki peran aplikasi (Direktur, Admin, Gudang, atau Stakeholder). Hubungi administrator.",
@@ -43,7 +45,7 @@ function LoginContent() {
       <header className="signin-header">
         <div className="brand">
           <span className="brandmark" aria-hidden="true">
-            dp<span>.</span>
+            <Image src={logoMark} alt="" width={30} height={30} priority />
           </span>
           <span className="brandwords">
             <b>Dhana Putra</b>

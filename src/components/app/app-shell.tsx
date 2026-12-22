@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import logoMark from "@/assets/brand/logo-mark.png";
 import { usePathname } from "next/navigation";
 import { SvgIcon } from "@/components/app/svg-sprites";
 import { cn } from "@/lib/utils";
@@ -75,7 +77,7 @@ function Brand() {
   return (
     <>
       <span className="brandmark" aria-hidden="true">
-        dp<span>.</span>
+        <Image src={logoMark} alt="" width={30} height={30} priority />
       </span>
       <span className="brandwords">
         <b>Dhana Putra</b>

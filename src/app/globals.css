@@ -795,18 +795,16 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding-bottom: 2px;
     border-radius: 11px;
-    background: #17253d;
-    color: white;
-    font-size: 19px;
-    font-weight: 700;
-    letter-spacing: -0.06em;
+    background: white;
+    box-shadow: inset 0 0 0 1px var(--line);
     flex: none;
   }
 
-  .brandmark span {
-    color: #73dfc2;
+  .brandmark img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain;
   }
 
   .brandwords {
