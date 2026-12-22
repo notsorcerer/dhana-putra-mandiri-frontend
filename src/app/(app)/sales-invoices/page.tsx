@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { PageHeader } from "@/components/app/page-header";
-import { PeriodFilter } from "@/components/app/period-filter";
+import { PeriodFilter, usePeriodParams } from "@/components/app/period-filter";
 import { StatusBadge } from "@/components/app/status-badge";
 import { useAuth } from "@/lib/auth";
 import { dateId, rupiah } from "@/lib/format";
@@ -15,8 +15,9 @@ import type { SalesInvoice } from "@/types/api";
 export default function SalesInvoicesPage() {
   const { session } = useAuth();
   const canCreate = can(CAN.createInvoice, session?.role);
+  const { period, setPeriod, periodParams } = usePeriodParams();
   const { data, loading, error, page, setPage, totalPages } =
-    usePaginated<SalesInvoice>("/finance/sales-invoices/");
+    usePaginated<SalesInvoice>("/finance/sales-invoices/", periodParams);
   const [statusFilter, setStatusFilter] = useState("");
 
   const rows = useMemo(() => {
@@ -78,7 +79,7 @@ export default function SalesInvoicesPage() {
   return (
     <div>
       <PageHeader title="Pesanan">
-        <PeriodFilter />
+        <PeriodFilter value={period} onApply={setPeriod} />
         {canCreate ? (
           <Link className="button" href="/sales-invoices/new">
             Buat faktur

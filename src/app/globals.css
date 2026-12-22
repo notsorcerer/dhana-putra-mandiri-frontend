@@ -760,6 +760,21 @@
     box-shadow: var(--shadow-overlay);
   }
 
+  .filter form .filter-reset {
+    border: 0;
+    background: transparent;
+    color: var(--muted-legacy);
+    box-shadow: none;
+    min-height: 0;
+    padding: 2px 0;
+    font-size: 13px;
+  }
+
+  .filter form .filter-reset:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
   /* --- Tanda tangan dokumen -------------------------------------------- */
   .signatures {
     display: flex;

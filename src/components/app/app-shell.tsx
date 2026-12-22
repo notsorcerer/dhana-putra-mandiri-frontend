@@ -264,7 +264,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="header-end">
             <span className="system">
               <i aria-hidden="true" />
-              Demo sintetis
+              Data Final
             </span>
             <span className="header-date">
               <SvgIcon name="calendar" />

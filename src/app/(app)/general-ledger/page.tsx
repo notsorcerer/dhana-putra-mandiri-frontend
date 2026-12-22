@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { PageHeader } from "@/components/app/page-header";
-import { PeriodFilter } from "@/components/app/period-filter";
+import { PeriodFilter, usePeriodParams } from "@/components/app/period-filter";
 import { dateId, num, rupiah } from "@/lib/format";
 import { usePaginated } from "@/lib/use-api";
 import type { GeneralLedger } from "@/types/api";
@@ -33,8 +33,9 @@ function sumCredit(row: GeneralLedger): number {
 }
 
 export default function GeneralLedgerPage() {
+  const { period, setPeriod, periodParams } = usePeriodParams();
   const { data, loading, error, page, setPage, totalPages } =
-    usePaginated<GeneralLedger>("/finance/general-ledger/");
+    usePaginated<GeneralLedger>("/finance/general-ledger/", periodParams);
   const [selected, setSelected] = useState<GeneralLedger | null>(null);
 
   const columns: Column<GeneralLedger>[] = [
@@ -100,7 +101,7 @@ export default function GeneralLedgerPage() {
   return (
     <div>
       <PageHeader title="Jejak jurnal & buku besar">
-        <PeriodFilter />
+        <PeriodFilter value={period} onApply={setPeriod} />
       </PageHeader>
 
       <div className="tabs">

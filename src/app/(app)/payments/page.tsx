@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { PageHeader } from "@/components/app/page-header";
-import { PeriodFilter } from "@/components/app/period-filter";
+import { PeriodFilter, usePeriodParams } from "@/components/app/period-filter";
 import { StatusBadge, statusLabel } from "@/components/app/status-badge";
 import { useAuth } from "@/lib/auth";
 import { dateId, rupiah } from "@/lib/format";
@@ -14,8 +14,9 @@ import type { Payment } from "@/types/api";
 export default function PaymentsPage() {
   const { session } = useAuth();
   const canCreate = can(CAN.createPayment, session?.role);
+  const { period, setPeriod, periodParams } = usePeriodParams();
   const { data, loading, error, page, setPage, totalPages } =
-    usePaginated<Payment>("/finance/payments/");
+    usePaginated<Payment>("/finance/payments/", periodParams);
 
   const columns: Column<Payment>[] = [
     {
@@ -66,7 +67,7 @@ export default function PaymentsPage() {
   return (
     <div>
       <PageHeader title="Mutasi kas dan bank">
-        <PeriodFilter />
+        <PeriodFilter value={period} onApply={setPeriod} />
         {canCreate ? (
           <Link className="button" href="/payments/new">
             Catat mutasi

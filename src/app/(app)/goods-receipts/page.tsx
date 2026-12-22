@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { PageHeader } from "@/components/app/page-header";
-import { PeriodFilter } from "@/components/app/period-filter";
+import { PeriodFilter, usePeriodParams } from "@/components/app/period-filter";
 import { StatusBadge } from "@/components/app/status-badge";
 import { useAuth } from "@/lib/auth";
 import { dateId, rupiah } from "@/lib/format";
@@ -15,8 +15,9 @@ import type { GoodsReceipt } from "@/types/api";
 export default function GoodsReceiptsPage() {
   const { session } = useAuth();
   const canCreate = can(CAN.createGoodsReceipt, session?.role);
+  const { period, setPeriod, periodParams } = usePeriodParams();
   const { data, loading, error, page, setPage, totalPages } =
-    usePaginated<GoodsReceipt>("/inventory/goods-receipts/");
+    usePaginated<GoodsReceipt>("/inventory/goods-receipts/", periodParams);
   const [statusFilter, setStatusFilter] = useState("");
 
   const rows = useMemo(() => {
@@ -71,7 +72,7 @@ export default function GoodsReceiptsPage() {
   return (
     <div>
       <PageHeader title="Pembelian">
-        <PeriodFilter />
+        <PeriodFilter value={period} onApply={setPeriod} />
         {canCreate ? (
           <Link className="button" href="/goods-receipts/new">
             Penerimaan

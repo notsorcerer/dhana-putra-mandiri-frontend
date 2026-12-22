@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { SvgIcon } from "@/components/app/svg-sprites";
 
 function formatShortDate(iso: string, withYear: boolean): string {
@@ -13,47 +13,76 @@ function formatShortDate(iso: string, withYear: boolean): string {
   }).format(d);
 }
 
+/** Tanggal lokal browser dalam format YYYY-MM-DD. */
+function isoLocal(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** Rentang tanggal terpilih (YYYY-MM-DD). null = semua tanggal. */
+export interface PeriodRange {
+  start: string;
+  end: string;
+}
+
 interface PeriodFilterProps {
-  defaultStart?: string;
-  defaultEnd?: string;
-  onApply?: (start: string, end: string) => void;
+  /** Rentang yang sedang diterapkan. null/undefined = belum ada filter. */
+  value?: PeriodRange | null;
+  /** Dipanggil saat "Terapkan periode" (rentang) atau "Semua tanggal" (null). */
+  onApply?: (range: PeriodRange | null) => void;
 }
 
 /**
- * Dropdown pemilih rentang tanggal (<details class="filter">),
- * paritas 100% dengan templates/filter.html pada prototipe lama.
+ * Dropdown pemilih rentang tanggal (<details class="filter">).
+ * Halaman tabel meneruskan rentang ini ke API sebagai start_date & end_date
+ * lewat usePeriodParams(). Tanpa filter, label menampilkan "Semua tanggal".
  */
-export function PeriodFilter({
-  defaultStart,
-  defaultEnd,
-  onApply,
-}: PeriodFilterProps) {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-
-  const [start, setStart] = useState(defaultStart ?? `${y}-${m}-01`);
-  const [end, setEnd] = useState(defaultEnd ?? `${y}-${m}-${d}`);
-  const [draftStart, setDraftStart] = useState(start);
-  const [draftEnd, setDraftEnd] = useState(end);
+export function PeriodFilter({ value, onApply }: PeriodFilterProps) {
+  const [draftStart, setDraftStart] = useState(value?.start ?? "");
+  const [draftEnd, setDraftEnd] = useState(value?.end ?? "");
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setStart(draftStart);
-    setEnd(draftEnd);
-    onApply?.(draftStart, draftEnd);
-    if (detailsRef.current) {
-      detailsRef.current.open = false;
+  const close = () => {
+    if (detailsRef.current) detailsRef.current.open = false;
+  };
+
+  // Isi awal input saat dropdown dibuka (bukan saat render) supaya tanggal
+  // dihitung dari jam browser dan tidak memicu hydration mismatch.
+  const handleToggle = () => {
+    if (!detailsRef.current?.open) return;
+    if (value) {
+      setDraftStart(value.start);
+      setDraftEnd(value.end);
+    } else if (!draftStart || !draftEnd) {
+      const now = new Date();
+      setDraftStart(isoLocal(new Date(now.getFullYear(), now.getMonth(), 1)));
+      setDraftEnd(isoLocal(now));
     }
   };
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const [start, end] = draftStart <= draftEnd ? [draftStart, draftEnd] : [draftEnd, draftStart];
+    onApply?.({ start, end });
+    close();
+  };
+
+  const handleReset = () => {
+    onApply?.(null);
+    close();
+  };
+
+  const label = value
+    ? `${formatShortDate(value.start, value.start.slice(0, 4) !== value.end.slice(0, 4))} – ${formatShortDate(value.end, true)}`
+    : "Semua tanggal";
+
   return (
-    <details ref={detailsRef} className="filter">
+    <details ref={detailsRef} className="filter" onToggle={handleToggle}>
       <summary>
         <SvgIcon name="calendar" />
-        {formatShortDate(start, false)} – {formatShortDate(end, true)} <span>⌄</span>
+        {label} <span>⌄</span>
       </summary>
       <form onSubmit={handleSubmit}>
         <label>
@@ -77,7 +106,26 @@ export function PeriodFilter({
           />
         </label>
         <button type="submit">Terapkan periode</button>
+        {value ? (
+          <button type="button" className="filter-reset" onClick={handleReset}>
+            Semua tanggal
+          </button>
+        ) : null}
       </form>
     </details>
   );
+}
+
+/**
+ * State periode untuk halaman tabel. `periodParams` langsung dipakai sebagai
+ * extraParams usePaginated, sehingga API menerima ?start_date=…&end_date=….
+ */
+export function usePeriodParams() {
+  const [period, setPeriodState] = useState<PeriodRange | null>(null);
+  const setPeriod = useCallback((range: PeriodRange | null) => setPeriodState(range), []);
+  const periodParams = useMemo(
+    () => ({ start_date: period?.start, end_date: period?.end }),
+    [period],
+  );
+  return { period, setPeriod, periodParams };
 }

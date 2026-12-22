@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { PageHeader } from "@/components/app/page-header";
-import { PeriodFilter } from "@/components/app/period-filter";
+import { PeriodFilter, usePeriodParams } from "@/components/app/period-filter";
 import { StatusBadge } from "@/components/app/status-badge";
 import { useAuth } from "@/lib/auth";
 import { dateId, num, qty } from "@/lib/format";
@@ -15,8 +15,9 @@ import type { Delivery } from "@/types/api";
 export default function DeliveriesPage() {
   const { session } = useAuth();
   const canCreate = can(CAN.createDelivery, session?.role);
+  const { period, setPeriod, periodParams } = usePeriodParams();
   const { data, loading, error, page, setPage, totalPages } =
-    usePaginated<Delivery>("/inventory/deliveries/");
+    usePaginated<Delivery>("/inventory/deliveries/", periodParams);
   const [statusFilter, setStatusFilter] = useState("");
 
   const rows = useMemo(() => {
@@ -77,7 +78,7 @@ export default function DeliveriesPage() {
   return (
     <div>
       <PageHeader title="Pengiriman">
-        <PeriodFilter />
+        <PeriodFilter value={period} onApply={setPeriod} />
         {canCreate ? (
           <Link className="button" href="/deliveries/new">
             Buat pengiriman

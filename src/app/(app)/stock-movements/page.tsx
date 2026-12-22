@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { PageHeader } from "@/components/app/page-header";
-import { PeriodFilter } from "@/components/app/period-filter";
+import { PeriodFilter, usePeriodParams } from "@/components/app/period-filter";
 import { dateTimeId, qty } from "@/lib/format";
 import { usePaginated } from "@/lib/use-api";
 import type { StockMovement } from "@/types/api";
 
 export default function StockMovementsPage() {
+  const { period, setPeriod, periodParams } = usePeriodParams();
   const { data, loading, error, page, setPage, totalPages } =
-    usePaginated<StockMovement>("/inventory/stock-movements/");
+    usePaginated<StockMovement>("/inventory/stock-movements/", periodParams);
 
   const columns: Column<StockMovement>[] = [
     {
@@ -49,7 +50,7 @@ export default function StockMovementsPage() {
   return (
     <div>
       <PageHeader title="Kartu stok">
-        <PeriodFilter />
+        <PeriodFilter value={period} onApply={setPeriod} />
       </PageHeader>
 
       <div className="tabs">

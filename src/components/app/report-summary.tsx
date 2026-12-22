@@ -133,10 +133,6 @@ export function ReportSummaryPanel({ report, params }: ReportSummaryProps) {
                 ))}
               </ul>
             </details>
-            <p className="text-xs text-muted-foreground">
-              Dibuat oleh AI{data.model ? ` (${data.model})` : ""} hanya dari data laporan ini. Tetap periksa angka pada
-              tabel sebelum mengambil keputusan.
-            </p>
           </div>
         ) : null}
       </div>

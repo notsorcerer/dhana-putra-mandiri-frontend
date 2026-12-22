@@ -69,6 +69,14 @@ const PAGE_SIZE = 20;
 export function usePaginated<T>(basePath: string, extraParams?: Record<string, string | number | undefined>): PaginatedState<T> {
   const [page, setPage] = useState(1);
 
+  // Saat filter (mis. periode) berubah, kembali ke halaman 1.
+  const filterKey = JSON.stringify(extraParams ?? {});
+  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+  if (prevFilterKey !== filterKey) {
+    setPrevFilterKey(filterKey);
+    setPage(1);
+  }
+
   const search = new URLSearchParams();
   search.set("page", String(page));
   if (extraParams) {
